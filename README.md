@@ -1,6 +1,6 @@
 # sparse-context
 
-[![CI](https://github.com/hummbl-dev/sparse-context/actions/workflows/ci.yml/badge.svg)](https://github.com/hummbl-dev/sparse-context/actions/workflows/ci.yml)
+[![CI](https://github.com/hummbl-io/sparse-context/actions/workflows/ci.yml/badge.svg)](https://github.com/hummbl-io/sparse-context/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
@@ -18,16 +18,12 @@ Feeding whole codebases into LLM context windows is expensive and fills context 
 
 ## Installation
 
-```bash
-pip install sparse-context
-```
-
-Or install from source:
+Install from the HUMMBL repository. Review the checkout before installing in a virtual environment.
 
 ```bash
-git clone https://github.com/hummbl-dev/sparse-context.git
+git clone https://github.com/hummbl-io/sparse-context.git
 cd sparse-context
-pip install .
+python -m pip install .
 ```
 
 ## Quick Start
@@ -55,6 +51,10 @@ Compress an entire codebase into an 8,000-token prompt context, keeping `api.py`
 ```bash
 sparse-context pack ./src --budget 8000 --focus src/api.py -o prompt_context.md
 ```
+
+## Security
+
+[Report security issues privately](SECURITY.md) using synthetic files.
 
 ## License
 
