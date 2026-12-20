@@ -12,6 +12,18 @@ class SkeletonTransformer(ast.NodeTransformer):
     def __init__(self, keep_docstrings: bool = True) -> None:
         self.keep_docstrings = keep_docstrings
 
+    def visit_Module(self, node: ast.Module) -> ast.AST:
+        if not self.keep_docstrings and ast.get_docstring(node) is not None:
+            del node.body[0]
+        return self.generic_visit(node)
+
+    def visit_ClassDef(self, node: ast.ClassDef) -> ast.AST:
+        if not self.keep_docstrings and ast.get_docstring(node) is not None:
+            del node.body[0]
+            if not node.body:
+                node.body.append(ast.Expr(value=ast.Constant(value=...)))
+        return self.generic_visit(node)
+
     def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.AST:
         return self._prune_body(node)
 
