@@ -134,6 +134,35 @@ class TestPacking(unittest.TestCase):
         self.assertEqual(packed.files, [])
         self.assertEqual(packed.skipped_paths, 2)
 
+    @unittest.skipUnless(
+        os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW"),
+        "requires descriptor-relative opens",
+    )
+    def test_deep_paths_keep_only_two_descriptors(self):
+        name = "lib/" * 36 + "api.py"
+        self.write(name)
+        original_open, original_close = os.open, os.close
+        active = set()
+
+        def track_open(*args, **kwargs):
+            self.assertLess(len(active), 2)
+            fd = original_open(*args, **kwargs)
+            active.add(fd)
+            return fd
+
+        def track_close(fd):
+            active.remove(fd)
+            original_close(fd)
+
+        with (
+            patch("os.open", track_open),
+            patch("os.close", track_close),
+            patch("os.supports_dir_fd", {track_open}),
+        ):
+            packed = self.packer.pack_directory(self.root)
+        self.assertEqual([f.path for f in packed.files], [name])
+        self.assertFalse(active)
+
     def test_portable_read_path(self):
         self.write("lib/api.py")
         with patch("os.supports_dir_fd", set()):

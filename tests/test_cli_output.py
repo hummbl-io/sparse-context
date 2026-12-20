@@ -88,10 +88,21 @@ class TestCliOutput(unittest.TestCase):
         self.assertEqual(list(self.output.parent.glob(".sparse-context-*")), [])
 
     def test_refuses_source_and_directory_destinations(self):
-        original = self.file.read_bytes()
-        self.invoke(1, "pack", self.root, "-o", self.file)
+        for suffix in (".py", ".pyw", ".pyi", ".PYI", ".PyW"):
+            with self.subTest(suffix=suffix):
+                dest = self.file.with_suffix(suffix)
+                dest.write_bytes(b"pass")
+                self.invoke(1, "pack", self.root, "-o", dest)
+                self.assertEqual(dest.read_bytes(), b"pass")
         self.invoke(1, "pack", self.root, "-o", self.root)
-        self.assertEqual(self.file.read_bytes(), original)
+
+    def test_refuses_read_only_export(self):
+        self.output.chmod(0o444)
+        try:
+            self.invoke(1, *self.pack)
+            self.assertEqual(self.output.read_bytes(), b"previous")
+        finally:
+            self.output.chmod(0o600)
 
     def test_refuses_symlink_destination(self):
         link = self.output.parent / "link.md"

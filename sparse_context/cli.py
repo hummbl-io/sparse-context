@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -15,10 +17,23 @@ from sparse_context.skeletonizer import skeletonize_source
 
 def _write_context(output: Path, text: str) -> None:
     """Publish a complete prompt in a trusted directory."""
-    if output.is_symlink() or (output.exists() and not output.is_file()):
-        raise ValueError("expected a regular output path")
-    if output.suffix.lower() == ".py" and output.exists():
-        raise ValueError("refusing to replace Python source")
+    try:
+        mode = output.lstat().st_mode
+    except FileNotFoundError:
+        pass
+    else:
+        if not stat.S_ISREG(mode):
+            raise ValueError("expected a regular output path")
+        if output.suffix.lower() in {".py", ".pyw", ".pyi"}:
+            raise ValueError("refusing to replace Python source")
+        if not mode & 0o222:
+            raise PermissionError("read-only destination")
+        # Replacing a directory entry alone would bypass the file's write permissions.
+        # Open without truncating to honor the current user's effective access.
+        flags = (
+            os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        )
+        os.close(os.open(output, flags))
 
     pending = None
     try:

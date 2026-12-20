@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import re
 import stat
-from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote_from_bytes
@@ -99,18 +98,22 @@ def _read_source(root: Path, relative: Path) -> str:
 
     # Anchor every component to the directory we opened, including nested parents.
     flags = os.O_RDONLY | os.O_NOFOLLOW
-    with ExitStack() as stack:
-        parent = os.open(root, flags | os.O_DIRECTORY)
-        stack.callback(os.close, parent)
+    parent = os.open(root, flags | os.O_DIRECTORY)
+    try:
         for part in relative.parts[:-1]:
-            parent = os.open(part, flags | os.O_DIRECTORY, dir_fd=parent)
-            stack.callback(os.close, parent)
+            previous = parent
+            parent = os.open(part, flags | os.O_DIRECTORY, dir_fd=previous)
+            os.close(previous)
         fd = os.open(relative.name, flags | os.O_NONBLOCK, dir_fd=parent)
-        stack.callback(os.close, fd)
+    finally:
+        os.close(parent)
+    try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise OSError("expected regular source file")
         with os.fdopen(fd, encoding="utf-8", closefd=False) as source:
             return source.read()
+    finally:
+        os.close(fd)
 
 
 class ContextPacker:

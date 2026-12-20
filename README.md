@@ -68,7 +68,8 @@ Treat embedded text as untrusted input to any downstream model.
 By default, `pack` prints the document to stdout. Avoid shared logs. Use
 `-o` in a trusted directory for a complete file replacement. On POSIX the
 new file has owner-only permissions, replacing any previous mode. The CLI
-refuses output symlinks, special files and existing Python source files.
+refuses output symlinks, special files, read-only destinations and existing
+`.py`, `.pyw` and `.pyi` files (case-insensitive).
 
 [Report security issues privately](SECURITY.md) using synthetic files.
 
